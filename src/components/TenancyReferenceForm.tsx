@@ -10,8 +10,11 @@ type YesNoNA = "Yes" | "No" | "Not Applicable" | "";
 interface Props {
   token: string;
   tenantName: string;
-  tenantAddress: string;
-  // The rental this agent manages; missing on requests made before it was added.
+  // The rental this agent manages, i.e. the only address they need. The
+  // address the tenant is applying for with Home7 is deliberately NOT a
+  // prop: the old agent has no need to know where the tenant is moving,
+  // and client-component props end up in the page source even if unused.
+  // Missing on requests made before the field was added.
   tenantCurrentAddress?: string;
   requestedAt: string;
   // Captured up front by Home7 staff when the request was created (same
@@ -97,7 +100,6 @@ function extractErrorMessage(body: unknown): string {
 export function TenancyReferenceForm({
   token,
   tenantName,
-  tenantAddress,
   tenantCurrentAddress,
   requestedAt,
   agentName,
@@ -296,20 +298,14 @@ export function TenancyReferenceForm({
             <p className="text-sm text-slate-700">Applicant Name</p>
             <p className="text-[16px] font-semibold text-[#333333]">{tenantName}</p>
           </div>
-          {/* With a current address on file, show it first (it's the one
-              this agent will recognise) and label the other as the property
-              being applied for, so the two can't be mixed up. Older
-              requests without it keep the original single "Address" row. */}
+          {/* Older requests have no current address; the row is left out
+              rather than falling back to the new (applying-for) address. */}
           {tenantCurrentAddress && (
             <div>
-              <p className="text-sm text-slate-700">Current Address</p>
+              <p className="text-sm text-slate-700">Address</p>
               <p className="text-[16px] font-semibold text-[#333333]">{tenantCurrentAddress}</p>
             </div>
           )}
-          <div>
-            <p className="text-sm text-slate-700">{tenantCurrentAddress ? "Applying For" : "Address"}</p>
-            <p className="text-[16px] font-semibold text-[#333333]">{tenantAddress}</p>
-          </div>
           <div>
             <p className="text-sm text-slate-700">Date Requested</p>
             <p className="text-[16px] font-semibold text-[#333333]">{requestedAt}</p>
