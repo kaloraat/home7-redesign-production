@@ -9,19 +9,22 @@ const inputClass = "w-full border border-slate-300 rounded px-3 py-2 text-sm bg-
 // Drives both the actual inputs and the review-modal summary, so the two
 // never drift out of sync with each other.
 const FIELDS = [
-  { name: "tenantName", label: "Tenant's full name", placeholder: "Tenant's full name", required: true },
+  // Order matches the form below (Mohammed's requested layout): the
+  // property being applied for on its own at the top, then the tenant, then
+  // the previous agent.
   {
     name: "tenantAddress",
-    label: "Address of the property they're applying for",
+    label: "Address they're applying for",
     placeholder: "Address of the property they're applying for",
     required: true,
   },
-  // Sits under "Previous Agent": the rental this agent manages, so they can
-  // tell which tenant the reference is for.
+  { name: "tenantName", label: "Tenant's full name", placeholder: "Tenant's full name", required: true },
+  // The rental the previous agent manages, so that agent can tell which
+  // tenant the reference is for. The only address the agent is shown.
   {
     name: "tenantCurrentAddress",
-    label: "Tenant's current address (rented through this agent)",
-    placeholder: "Tenant's current address (rented through this agent)",
+    label: "Address rented through the previous agent",
+    placeholder: "Address rented through the previous agent",
     required: true,
   },
   { name: "agentName", label: "Agent's name", placeholder: "Agent's name", required: true },
@@ -68,9 +71,8 @@ export function NewTenancyCheckForm() {
 
   return (
     <form ref={formRef} action={createReferenceRequest} className="mt-6 space-y-4 max-w-lg">
-      <fieldset className="space-y-4">
-        <legend className="font-semibold text-slate-900 mb-1">Tenant / Applicant</legend>
-        <input name="tenantName" placeholder="Tenant's full name" required className={inputClass} />
+      <fieldset className="space-y-4 border-b border-slate-200 pb-6">
+        <legend className="font-semibold text-slate-900 mb-1">Property Applying For</legend>
         <input
           name="tenantAddress"
           placeholder="Address of the property they're applying for"
@@ -80,13 +82,18 @@ export function NewTenancyCheckForm() {
       </fieldset>
 
       <fieldset className="space-y-4">
-        <legend className="font-semibold text-slate-900 mb-1">Previous Agent</legend>
+        <legend className="font-semibold text-slate-900 mb-1">Tenant / Applicant</legend>
+        <input name="tenantName" placeholder="Tenant's full name" required className={inputClass} />
         <input
           name="tenantCurrentAddress"
-          placeholder="Tenant's current address (rented through this agent)"
+          placeholder="Address rented through the previous agent"
           required
           className={inputClass}
         />
+      </fieldset>
+
+      <fieldset className="space-y-4">
+        <legend className="font-semibold text-slate-900 mb-1">Previous Agent</legend>
         <input name="agentName" placeholder="Agent's name" required className={inputClass} />
         <input name="jobPosition" placeholder="Job position (optional)" className={inputClass} />
         <input name="agencyName" placeholder="Agency name" required className={inputClass} />
