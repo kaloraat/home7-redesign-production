@@ -14,18 +14,22 @@ export async function createReferenceRequest(formData: FormData) {
 
   const tenantName = String(formData.get("tenantName") || "").trim();
   const tenantAddress = String(formData.get("tenantAddress") || "").trim();
+  const tenantCurrentAddress = String(formData.get("tenantCurrentAddress") || "").trim();
   const agentEmail = String(formData.get("agentEmail") || "").trim();
   const agentName = String(formData.get("agentName") || "").trim();
   const jobPosition = String(formData.get("jobPosition") || "").trim() || undefined;
   const agencyName = String(formData.get("agencyName") || "").trim();
 
-  if (!tenantName || !tenantAddress || !agentEmail || !agentName || !agencyName) {
-    throw new Error("Tenant name, address, agency name, and the agent's name and email are required");
+  if (!tenantName || !tenantAddress || !tenantCurrentAddress || !agentEmail || !agentName || !agencyName) {
+    throw new Error(
+      "Tenant name, both addresses, agency name, and the agent's name and email are required"
+    );
   }
 
   const reference = await PropertyReference.create({
     tenantName,
     tenantAddress,
+    tenantCurrentAddress,
     agentEmail,
     agentName,
     jobPosition,

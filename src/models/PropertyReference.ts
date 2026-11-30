@@ -68,7 +68,12 @@ export interface IPropertyReferenceResponse {
 
 export interface IPropertyReference extends Document {
   tenantName: string;
-  tenantAddress: string;
+  tenantAddress: string; // property they're APPLYING for (with Home7)
+  // Where they live now, i.e. the rental the previous agent manages, so
+  // that agent can identify the tenant. Optional only because requests
+  // created before this field existed don't have it; the admin form and
+  // createReferenceRequest require it for every new request.
+  tenantCurrentAddress?: string;
   agentEmail: string; // previous agent's email — where the request is sent
   agentName: string;
   jobPosition?: string;
@@ -148,6 +153,7 @@ const PropertyReferenceSchema = new Schema<IPropertyReference>(
   {
     tenantName: { type: String, required: true },
     tenantAddress: { type: String, required: true },
+    tenantCurrentAddress: String,
     agentEmail: { type: String, required: true },
     agentName: { type: String, required: true },
     jobPosition: String,

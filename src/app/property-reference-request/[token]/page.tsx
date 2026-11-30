@@ -42,6 +42,7 @@ export default async function TenancyReferencePage({
             token={token}
             tenantName={reference.tenantName}
             tenantAddress={reference.tenantAddress}
+            tenantCurrentAddress={reference.tenantCurrentAddress}
             requestedAt={new Date(reference.createdAt).toLocaleDateString("en-AU")}
             agentName={reference.agentName}
             jobPosition={reference.jobPosition}

@@ -143,6 +143,9 @@ export function TenancyCheckPdf({ reference }: { reference: IPropertyReference }
         <Text style={styles.tenantSub}>
           {reference.tenantAddress} · Requested {fmtDate(reference.createdAt)}
         </Text>
+        {reference.tenantCurrentAddress ? (
+          <Text style={styles.tenantSub}>Current address: {reference.tenantCurrentAddress}</Text>
+        ) : null}
         <View style={styles.statusRow}>
           <View style={[styles.statusBadge, { backgroundColor: status.bg }]}>
             <Text style={{ color: status.fg }}>{status.label}</Text>

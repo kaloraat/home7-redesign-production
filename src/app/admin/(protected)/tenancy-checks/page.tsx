@@ -80,6 +80,9 @@ export default async function AdminTenancyChecksPage() {
                   <td className="py-3 px-4">
                     <p className="font-medium text-slate-900">{r.tenantName}</p>
                     <p className="text-slate-500">{r.tenantAddress}</p>
+                    {r.tenantCurrentAddress && (
+                      <p className="text-slate-400 text-xs">Current: {r.tenantCurrentAddress}</p>
+                    )}
                   </td>
                   <td className="py-3 px-4 text-slate-600">
                     {r.agentName} <span className="text-slate-400">({r.agencyName})</span>

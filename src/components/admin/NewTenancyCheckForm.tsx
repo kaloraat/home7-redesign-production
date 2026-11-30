@@ -16,6 +16,14 @@ const FIELDS = [
     placeholder: "Address of the property they're applying for",
     required: true,
   },
+  // Sits under "Previous Agent": the rental this agent manages, so they can
+  // tell which tenant the reference is for.
+  {
+    name: "tenantCurrentAddress",
+    label: "Tenant's current address (rented through this agent)",
+    placeholder: "Tenant's current address (rented through this agent)",
+    required: true,
+  },
   { name: "agentName", label: "Agent's name", placeholder: "Agent's name", required: true },
   { name: "jobPosition", label: "Job position", placeholder: "Job position (optional)", required: false },
   { name: "agencyName", label: "Agency name", placeholder: "Agency name", required: true },
@@ -73,6 +81,12 @@ export function NewTenancyCheckForm() {
 
       <fieldset className="space-y-4">
         <legend className="font-semibold text-slate-900 mb-1">Previous Agent</legend>
+        <input
+          name="tenantCurrentAddress"
+          placeholder="Tenant's current address (rented through this agent)"
+          required
+          className={inputClass}
+        />
         <input name="agentName" placeholder="Agent's name" required className={inputClass} />
         <input name="jobPosition" placeholder="Job position (optional)" className={inputClass} />
         <input name="agencyName" placeholder="Agency name" required className={inputClass} />

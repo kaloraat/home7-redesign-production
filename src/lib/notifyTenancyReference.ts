@@ -40,13 +40,19 @@ export async function sendReferenceRequestEmail(reference: IPropertyReference) {
   // notification-style email that shipped in the first pass. COMPANY.address
   // is used instead of the old template's own slightly-wrong "Suite – 7"
   // text, same reasoning as the intro screen on the landing page.
+  // The rental this agent manages, so they know straight away which
+  // tenant this is. Absent on requests created before the field existed.
+  const currentAddressHtml = reference.tenantCurrentAddress
+    ? `\n      <p style="margin:3px 0;">&nbsp;</p>\n      <p style="margin:3px 0;">Tenant's current address: <strong>${reference.tenantCurrentAddress}</strong></p>`
+    : "";
+
   const html = `<!doctype html>
 <html lang="en">
   <body style="font-family:Helvetica,Arial,sans-serif;color:#1e293b;">
     <div style="max-width:560px;margin:0 auto;">
       <p style="margin:3px 0;">Dear ${reference.agentName},</p>
       <p style="margin:3px 0;">&nbsp;</p>
-      <p style="margin:3px 0;"><strong>${reference.tenantName}</strong> is applying for tenancy with our agency and to fully process their application we require a reference from you.</p>
+      <p style="margin:3px 0;"><strong>${reference.tenantName}</strong> is applying for tenancy with our agency and to fully process their application we require a reference from you.</p>${currentAddressHtml}
       <p style="margin:3px 0;">&nbsp;</p>
       <p style="margin:3px 0;"><strong>Could you please assist us by clicking the below link and completing the reference:</strong></p>
       <p style="margin:3px 0;">&nbsp;</p>
@@ -87,6 +93,9 @@ export async function sendReferenceRequestEmail(reference: IPropertyReference) {
     `Dear ${reference.agentName},`,
     "",
     `${reference.tenantName} is applying for tenancy with our agency and to fully process their application we require a reference from you.`,
+    ...(reference.tenantCurrentAddress
+      ? ["", `Tenant's current address: ${reference.tenantCurrentAddress}`]
+      : []),
     "",
     `Could you please assist us by clicking the below link and completing the reference: ${link}`,
     "",
@@ -145,7 +154,8 @@ export async function notifyReferenceOutcome(
       subject: subjectByOutcome[outcome],
       text: [
         `Tenant: ${reference.tenantName}`,
-        `Address: ${reference.tenantAddress}`,
+        `Applying for: ${reference.tenantAddress}`,
+        ...(reference.tenantCurrentAddress ? [`Current address: ${reference.tenantCurrentAddress}`] : []),
         `Previous agent: ${reference.agentName} (${reference.agentEmail})`,
         "",
         outcome === "submitted"

@@ -52,6 +52,9 @@ export default async function TenancyCheckDetailPage({
           <p className="mt-1 text-slate-500">
             {reference.tenantAddress} · Requested {new Date(reference.createdAt).toLocaleDateString("en-AU")}
           </p>
+          {reference.tenantCurrentAddress && (
+            <p className="mt-0.5 text-sm text-slate-500">Current address: {reference.tenantCurrentAddress}</p>
+          )}
         </div>
         {/* Plain <a> to the Route Handler, not a client-side fetch — the
             browser's own download handling (Content-Disposition: attachment)

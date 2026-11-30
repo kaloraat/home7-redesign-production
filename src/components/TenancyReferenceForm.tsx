@@ -11,6 +11,8 @@ interface Props {
   token: string;
   tenantName: string;
   tenantAddress: string;
+  // The rental this agent manages; missing on requests made before it was added.
+  tenantCurrentAddress?: string;
   requestedAt: string;
   // Captured up front by Home7 staff when the request was created (same
   // fields the old Laravel admin form collected) — pre-filled here so the
@@ -96,6 +98,7 @@ export function TenancyReferenceForm({
   token,
   tenantName,
   tenantAddress,
+  tenantCurrentAddress,
   requestedAt,
   agentName,
   jobPosition,
@@ -293,8 +296,18 @@ export function TenancyReferenceForm({
             <p className="text-sm text-slate-700">Applicant Name</p>
             <p className="text-[16px] font-semibold text-[#333333]">{tenantName}</p>
           </div>
+          {/* With a current address on file, show it first (it's the one
+              this agent will recognise) and label the other as the property
+              being applied for, so the two can't be mixed up. Older
+              requests without it keep the original single "Address" row. */}
+          {tenantCurrentAddress && (
+            <div>
+              <p className="text-sm text-slate-700">Current Address</p>
+              <p className="text-[16px] font-semibold text-[#333333]">{tenantCurrentAddress}</p>
+            </div>
+          )}
           <div>
-            <p className="text-sm text-slate-700">Address</p>
+            <p className="text-sm text-slate-700">{tenantCurrentAddress ? "Applying For" : "Address"}</p>
             <p className="text-[16px] font-semibold text-[#333333]">{tenantAddress}</p>
           </div>
           <div>
