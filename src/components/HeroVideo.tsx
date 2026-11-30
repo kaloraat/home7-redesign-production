@@ -15,13 +15,13 @@ import { useEffect, useRef, useState } from "react";
  *
  * Plays at every screen size. Because it only loads after `load`, it can't
  * affect LCP on mobile either; the cost there is data, so phones get a
- * 2.1MB 480p file. Skipped entirely (the still image is all anyone sees) when:
+ * 0.7MB 480p file. Skipped entirely (the still image is all anyone sees) when:
  *   - prefers-reduced-motion is set
  *   - Save-Data is on, or the connection reports as 2g/slow-2g
  *   - autoplay is refused (e.g. iOS Low Power Mode): play() rejects, the
  *     video never reaches `playing`, so it never fades in
  *
- * Source files are the 30fps CapCut exports (1130-480p / 1130-720p),
+ * Source files are 8s 30fps CapCut exports (480p and 720p),
  * cropped (the edit's zoom left dark edges on some clips), stripped of
  * their silent audio track and re-encoded as H.264. Size picked once at
  * start: 480p below `md`, 720p above.

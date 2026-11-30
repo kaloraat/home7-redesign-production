@@ -132,12 +132,12 @@ const { props: heroMobileImg } = getImageProps({
   src: "/images/hero-banner.webp",
   sizes: "2272px",
 });
-// lg and up: first frame of the hero video (1744x1044 source).
+// lg and up: first frame of the hero video (1210x694, cropped like the video).
 const {
   props: { srcSet: heroDesktopSrcSet, sizes: heroDesktopSizes },
 } = getImageProps({
   ...heroImgCommon,
-  src: "/images/hero-video-poster.webp",
+  src: "/images/hero-video-poster-v2.webp",
   sizes: "100vw",
 });
 const heroDesktop = { srcSet: heroDesktopSrcSet, sizes: heroDesktopSizes };
@@ -205,9 +205,10 @@ export default async function Home() {
       <section className="relative overflow-hidden h-109.25 -mt-14.25 min-[430px]:h-102.25 min-[430px]:-mt-7.25 sm:h-113.25 sm:-mt-8.25 lg:h-[clamp(560px,calc(100svh_-_72px),900px)] lg:mt-0">
         {/*
          * Art-directed still: below `lg` the original wide banner, from `lg`
-         * the video's first frame (hero-video-poster.webp), which is tall
-         * enough for the full-screen box without upscaling and is exactly
-         * what the video starts on, so the fade-in is seamless. A single
+         * the video's first frame (hero-video-poster-v2.webp), exactly what
+         * the video starts on, so the fade-in is seamless. (Same 720p source
+         * as the video, so it's equally soft on big screens; replace both
+         * if a 1080p export is ever added.) A single
          * <picture> means the browser only downloads the matching one.
          */}
         <picture>
