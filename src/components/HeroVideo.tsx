@@ -8,10 +8,10 @@ import { useEffect, useRef, useState } from "react";
  *
  * Nothing is fetched until the page's `load` event has fired: the <video>
  * starts with no src and preload="none", so the video never competes with
- * the HTML, CSS, fonts or the LCP image. It fades in only once it's actually
- * playing, and until then (or forever, if it never plays) the still image
- * shows underneath, so a failed or blocked autoplay looks identical to the
- * old static hero.
+ * the HTML, CSS, fonts or the LCP image. It appears only once it's actually
+ * playing (instant swap on desktop, short fade below lg), and until then
+ * (or forever, if it never plays) the still image shows underneath, so a
+ * failed or blocked autoplay looks identical to the old static hero.
  *
  * Plays at every screen size. Because it only loads after `load`, it can't
  * affect LCP on mobile either; the cost there is data, so phones get a
@@ -90,8 +90,23 @@ export default function HeroVideo() {
       disablePictureInPicture
       aria-hidden="true"
       tabIndex={-1}
-      onPlaying={() => setVisible(true)}
-      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${
+      onPlaying={(e) => {
+        // Reveal only once the first frame is actually on screen (where
+        // supported), so the swap never shows a blank/black video element.
+        const v = e.currentTarget;
+        if (typeof v.requestVideoFrameCallback === "function") {
+          v.requestVideoFrameCallback(() => setVisible(true));
+        } else {
+          setVisible(true);
+        }
+      }}
+      // No fade from `lg`: the still there IS the video's first frame, so an
+      // instant swap is invisible, whereas a fade overlaid the frozen still
+      // and the already-moving video for a second, which read as a
+      // shift/blur. Below `lg` the still is a different photo (the original
+      // banner), so a short fade softens that cut; kept brief so there's
+      // little overlap of moving footage.
+      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-400 lg:duration-0 ${
         visible ? "opacity-100" : "opacity-0"
       }`}
     />
