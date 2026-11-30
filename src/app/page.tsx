@@ -1,5 +1,6 @@
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import FeesBand from "@/components/FeesBand";
+import HeroVideo from "@/components/HeroVideo";
 import { FEES } from "@/lib/fees";
 import { orgOffers } from "@/lib/feesSchema";
 import Link from "next/link";
@@ -111,6 +112,36 @@ function buildJsonLd() {
   ];
 }
 
+// Hero still image, art-directed (see the <picture> in the hero). Eager +
+// fetchPriority high instead of `preload`/`priority`: with art direction the
+// Next docs say not to preload, since that would fetch both files.
+const heroImgCommon = {
+  alt: "Home7 Real Estate - real estate agent in Liverpool, NSW",
+  fill: true,
+  loading: "eager",
+  fetchPriority: "high",
+} as const;
+// Below lg: the original wide banner. The box is height-constrained (short
+// and wide), not width-constrained, so Next's default 100vw sizing would
+// pick a candidate scaled to viewport *width*, ending up shorter than the
+// box needs and forcing a second, worse upscale on top of object-cover's.
+// Requesting near the source's true 2272px width keeps it at (or as close
+// as possible to) native resolution regardless of viewport.
+const { props: heroMobileImg } = getImageProps({
+  ...heroImgCommon,
+  src: "/images/hero-banner.webp",
+  sizes: "2272px",
+});
+// lg and up: first frame of the hero video (1744x1044 source).
+const {
+  props: { srcSet: heroDesktopSrcSet, sizes: heroDesktopSizes },
+} = getImageProps({
+  ...heroImgCommon,
+  src: "/images/hero-video-poster.webp",
+  sizes: "100vw",
+});
+const heroDesktop = { srcSet: heroDesktopSrcSet, sizes: heroDesktopSizes };
+
 export default async function Home() {
   const [featured, forSale, forRent, sold, leased, posts, agents, resultCounts] = await Promise.all([
     getFeaturedProperties(6),
@@ -162,22 +193,27 @@ export default async function Home() {
        * height, which at the 375px tier was enough to collide "Contact Us"
        * (the link bar's wrapped second line) with the eyebrow text.
        */}
-      <section className="relative overflow-hidden h-109.25 -mt-14.25 min-[430px]:h-102.25 min-[430px]:-mt-7.25 sm:h-113.25 sm:-mt-8.25 lg:h-110 lg:mt-0">
-        <Image
-          src="/images/hero-banner.webp"
-          alt="Home7 Real Estate - real estate agent in Liverpool, NSW"
-          fill
-          priority
-          // The box is height-constrained (short and wide), not
-          // width-constrained — Next's default 100vw sizing picks a
-          // candidate scaled to viewport *width*, which for this ratio ends
-          // up shorter than the box needs, forcing a second, worse upscale
-          // on top of object-cover's. Requesting near the source's true
-          // 2272px width keeps it at (or as close as possible to) native
-          // resolution regardless of viewport.
-          sizes="2272px"
-          className="object-cover"
-        />
+      {/*
+       * From `lg` up the hero is a full-screen video hero: the section fills
+       * the viewport below the sticky header (72px there; clamped so it
+       * doesn't get silly on very short or very tall screens). The still
+       * image is still what loads first and counts as LCP; HeroVideo fades
+       * the video in over it after page load. Below `lg` nothing changes.
+       */}
+      <section className="relative overflow-hidden h-109.25 -mt-14.25 min-[430px]:h-102.25 min-[430px]:-mt-7.25 sm:h-113.25 sm:-mt-8.25 lg:h-[clamp(560px,calc(100svh_-_72px),900px)] lg:mt-0">
+        {/*
+         * Art-directed still: below `lg` the original wide banner, from `lg`
+         * the video's first frame (hero-video-poster.webp), which is tall
+         * enough for the full-screen box without upscaling and is exactly
+         * what the video starts on, so the fade-in is seamless. A single
+         * <picture> means the browser only downloads the matching one.
+         */}
+        <picture>
+          <source media="(min-width: 1024px)" srcSet={heroDesktop.srcSet} sizes={heroDesktop.sizes} />
+          {/* eslint-disable-next-line jsx-a11y/alt-text -- getImageProps art direction per Next docs; alt is in heroMobileImg */}
+          <img {...heroMobileImg} className="object-cover" />
+        </picture>
+        <HeroVideo />
         {/*
          * A flat navy tint plus a heavy top-to-bottom gradient here used to
          * compound to ~90% opacity at the bottom, muddying the photo's own
@@ -206,7 +242,7 @@ export default async function Home() {
             padding on the container itself isn't part of what gets
             centered, so it reliably shifts the whole block down by
             close to the full amount instead. */}
-        <div className="absolute inset-x-0 bottom-0 h-95 sm:h-105 lg:h-110 mx-auto max-w-6xl px-4 pt-16 md:pt-0 flex flex-col items-center justify-center text-center text-white">
+        <div className="absolute inset-x-0 bottom-0 h-95 sm:h-105 lg:h-full mx-auto max-w-6xl px-4 pt-16 md:pt-0 flex flex-col items-center justify-center text-center text-white">
           <p className="text-shadow-hero text-brand-gold text-xs sm:text-sm uppercase tracking-[0.2em] font-medium">
             Home7 Real Estate
           </p>
