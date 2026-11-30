@@ -202,7 +202,15 @@ export default async function Home() {
        * box keeps its original height, and the video crossfades in over the
        * original banner).
        */}
-      <section className="relative overflow-hidden h-109.25 -mt-14.25 min-[430px]:h-102.25 min-[430px]:-mt-7.25 sm:h-113.25 sm:-mt-8.25 lg:h-[clamp(560px,calc(100svh_-_72px),900px)] lg:mt-0">
+      {/*
+       * Below `lg` the section is content-height (the old fixed heights are
+       * now minimums): on phones the eyebrow + two-line H1 + four-line
+       * tagline + stacked search + quick links are taller than the fixed
+       * 409-437px box was, so the bottom of the search box and the
+       * BUY/SELL/RENT links were clipped by overflow-hidden. The content
+       * wrapper is a normal flex child (flex-1, centered) at every size.
+       */}
+      <section className="relative overflow-hidden flex flex-col min-h-109.25 -mt-14.25 min-[430px]:min-h-102.25 min-[430px]:-mt-7.25 sm:min-h-113.25 sm:-mt-8.25 lg:h-[clamp(560px,calc(100svh_-_72px),900px)] lg:mt-0">
         {/*
          * Art-directed still: below `lg` the original wide banner, from `lg`
          * the video's first frame (hero-video-poster-v2.webp), exactly what
@@ -247,7 +255,11 @@ export default async function Home() {
             padding on the container itself isn't part of what gets
             centered, so it reliably shifts the whole block down by
             close to the full amount instead. */}
-        <div className="absolute inset-x-0 bottom-0 h-95 sm:h-105 lg:h-full mx-auto max-w-6xl px-4 pt-16 md:pt-0 flex flex-col items-center justify-center text-center text-white">
+        {/* Top padding below `lg` = the section's negative-margin
+            extension under SiteNav's mobile link bar (57/29/33px, see the
+            section comment above) plus a ~24px gap, so the eyebrow always
+            clears the bar. pb-10 keeps the quick links off the bottom edge. */}
+        <div className="relative flex-1 w-full mx-auto max-w-6xl px-4 pt-20 pb-10 min-[430px]:pt-13 sm:pt-16 lg:py-0 flex flex-col items-center justify-center text-center text-white">
           <p className="text-shadow-hero text-brand-gold text-xs sm:text-sm uppercase tracking-[0.2em] font-medium">
             Home7 Real Estate
           </p>
