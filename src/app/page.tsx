@@ -198,7 +198,9 @@ export default async function Home() {
        * the viewport below the sticky header (72px there; clamped so it
        * doesn't get silly on very short or very tall screens). The still
        * image is still what loads first and counts as LCP; HeroVideo fades
-       * the video in over it after page load. Below `lg` nothing changes.
+       * the video in over it after page load (all screen sizes; below `lg` the
+       * box keeps its original height, and the video crossfades in over the
+       * original banner).
        */}
       <section className="relative overflow-hidden h-109.25 -mt-14.25 min-[430px]:h-102.25 min-[430px]:-mt-7.25 sm:h-113.25 sm:-mt-8.25 lg:h-[clamp(560px,calc(100svh_-_72px),900px)] lg:mt-0">
         {/*
@@ -222,7 +224,9 @@ export default async function Home() {
          * lift than before now that the text also carries its own shadow
          * (.text-shadow-hero below) rather than relying on the overlay alone.
          */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/65 to-black/45" />
+        {/* Stepped up (was 85/65/45) once the hero became a moving video:
+            busier footage behind the text needs a little more contrast. */}
+        <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/72 to-black/55" />
 
         {/* pt-16 below `md` (768px) — the mobile nav link bar sits
             directly above this vertically-centered content block below

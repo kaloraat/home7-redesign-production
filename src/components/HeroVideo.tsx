@@ -13,23 +13,32 @@ import { useEffect, useRef, useState } from "react";
  * shows underneath, so a failed or blocked autoplay looks identical to the
  * old static hero.
  *
- * Skipped entirely (the still image is all anyone sees) when:
- *   - viewport is below `lg` (1024px): mobile/tablet keep the image-only
- *     hero, which is where most of the Core Web Vitals field data comes from
+ * Plays at every screen size. Because it only loads after `load`, it can't
+ * affect LCP on mobile either; the cost there is data, so phones get a
+ * 1.8MB 480p file. Skipped entirely (the still image is all anyone sees) when:
  *   - prefers-reduced-motion is set
  *   - Save-Data is on, or the connection reports as 2g/slow-2g
+ *   - autoplay is refused (e.g. iOS Low Power Mode): play() rejects, the
+ *     video never reaches `playing`, so it never fades in
  *
  * Source files were cropped (CapCut zoom left dark edges on some clips),
- * stripped of audio and re-encoded as H.264 for universal playback. The
- * 720p file is used unless the screen actually has the pixels for 1080p.
+ * stripped of audio and re-encoded as H.264 for universal playback.
+ * Size picked once at start: 480p below `md`, otherwise 720p unless the
+ * screen actually has the pixels for 1080p.
  */
 const SRC_1080 = "/videos/home-hero-1080.mp4";
 const SRC_720 = "/videos/home-hero-720.mp4";
+const SRC_480 = "/videos/home-hero-480.mp4";
 
 type NetworkInformation = { saveData?: boolean; effectiveType?: string };
 
+function pickSrc(): string {
+  if (window.innerWidth < 768) return SRC_480;
+  const physicalWidth = window.innerWidth * (window.devicePixelRatio || 1);
+  return physicalWidth > 1600 ? SRC_1080 : SRC_720;
+}
+
 function shouldPlay(): boolean {
-  if (!window.matchMedia("(min-width: 1024px)").matches) return false;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
   const conn = (navigator as Navigator & { connection?: NetworkInformation }).connection;
   if (conn?.saveData) return false;
@@ -48,8 +57,10 @@ export default function HeroVideo() {
     let observer: IntersectionObserver | undefined;
 
     const start = () => {
-      const physicalWidth = window.innerWidth * (window.devicePixelRatio || 1);
-      video.src = physicalWidth > 1600 ? SRC_1080 : SRC_720;
+      // iOS only autoplays inline video that's muted; set the property too,
+      // not just the attribute, so it's guaranteed before play().
+      video.muted = true;
+      video.src = pickSrc();
       video.play().catch(() => {
         // Autoplay blocked (e.g. low-power mode): the still image stays.
       });
@@ -83,7 +94,7 @@ export default function HeroVideo() {
       aria-hidden="true"
       tabIndex={-1}
       onPlaying={() => setVisible(true)}
-      className={`absolute inset-0 hidden lg:block h-full w-full object-cover transition-opacity duration-1000 ${
+      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${
         visible ? "opacity-100" : "opacity-0"
       }`}
     />
