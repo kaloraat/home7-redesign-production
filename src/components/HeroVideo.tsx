@@ -15,27 +15,24 @@ import { useEffect, useRef, useState } from "react";
  *
  * Plays at every screen size. Because it only loads after `load`, it can't
  * affect LCP on mobile either; the cost there is data, so phones get a
- * 1.8MB 480p file. Skipped entirely (the still image is all anyone sees) when:
+ * 2.1MB 480p file. Skipped entirely (the still image is all anyone sees) when:
  *   - prefers-reduced-motion is set
  *   - Save-Data is on, or the connection reports as 2g/slow-2g
  *   - autoplay is refused (e.g. iOS Low Power Mode): play() rejects, the
  *     video never reaches `playing`, so it never fades in
  *
- * Source files were cropped (CapCut zoom left dark edges on some clips),
- * stripped of audio and re-encoded as H.264 for universal playback.
- * Size picked once at start: 480p below `md`, otherwise 720p unless the
- * screen actually has the pixels for 1080p.
+ * Source files are the 30fps CapCut exports (1130-480p / 1130-720p),
+ * cropped (the edit's zoom left dark edges on some clips), stripped of
+ * their silent audio track and re-encoded as H.264. Size picked once at
+ * start: 480p below `md`, 720p above.
  */
-const SRC_1080 = "/videos/home-hero-1080.mp4";
 const SRC_720 = "/videos/home-hero-720.mp4";
 const SRC_480 = "/videos/home-hero-480.mp4";
 
 type NetworkInformation = { saveData?: boolean; effectiveType?: string };
 
 function pickSrc(): string {
-  if (window.innerWidth < 768) return SRC_480;
-  const physicalWidth = window.innerWidth * (window.devicePixelRatio || 1);
-  return physicalWidth > 1600 ? SRC_1080 : SRC_720;
+  return window.innerWidth < 768 ? SRC_480 : SRC_720;
 }
 
 function shouldPlay(): boolean {
