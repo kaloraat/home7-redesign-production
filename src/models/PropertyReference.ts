@@ -15,53 +15,53 @@ type YesNoNA = "Yes" | "No" | "Not Applicable";
 
 export interface IPropertyReferenceResponse {
   agentName: string;
-  jobPosition: string;
-  leaseholderOrApprovedOccupant: YesNoNA;
+  jobPosition?: string;
+  leaseholderOrApprovedOccupant?: YesNoNA;
   agencyName: string;
   agentEmail: string;
-  propertyType: string;
-  leaseType: "Fixed Term" | "Periodic";
-  tenancyAgreementCommencedDate: Date;
-  tenancyAgreementExpiresDate: Date;
-  tenancyTerminatedByOffice: YesNoNA;
-  weeklyRentPaid: string;
-  rentPaidTo: Date;
+  propertyType?: string;
+  leaseType?: "Fixed Term" | "Periodic";
+  tenancyAgreementCommencedDate?: Date;
+  tenancyAgreementExpiresDate?: Date;
+  tenancyTerminatedByOffice?: YesNoNA;
+  weeklyRentPaid?: string;
+  rentPaidTo?: Date;
   rentPaidOnTime: YesNoNA;
   rentPaidLateCount?: string;
   rentLateFrequency?: string;
-  rentDefaultNoticeIssued: YesNoNA;
+  rentDefaultNoticeIssued?: YesNoNA;
   rentDefaultNoticeIssuedReason?: string;
-  noticesIssuedByOffice: YesNoNA;
+  noticesIssuedByOffice?: YesNoNA;
   noticesIssuedByOfficeReason?: string;
-  tenantServedNotices: YesNoNA;
+  tenantServedNotices?: YesNoNA;
   tenantServedNoticesReason?: string;
-  routineInspectionsConducted: YesNoNA;
+  routineInspectionsConducted?: YesNoNA;
   lastRoutineInspectionDate?: Date;
   routineInspectionFeedback?: string;
   propertyCleanAndWellMaintained?: YesNoNA;
   routineInspectionsComments?: string;
-  tenantCaredForProperty: YesNoNA;
+  tenantCaredForProperty?: YesNoNA;
   tenantCaredForPropertyComments?: string;
-  gardensKeptNeat: YesNoNA;
-  complaintsReceived: YesNoNA;
+  gardensKeptNeat?: YesNoNA;
+  complaintsReceived?: YesNoNA;
   complaintsReceivedComments?: string;
-  tenantKeptPets: YesNoNA;
+  tenantKeptPets?: YesNoNA;
   petDetails?: string;
   petsCausedDamage?: YesNoNA;
-  fullBondRefundReceived: YesNoNA;
+  fullBondRefundReceived?: YesNoNA;
   whyNotListDeductions?: string;
-  vacateInspectionDone: YesNoNA;
+  vacateInspectionDone?: YesNoNA;
   propertyConditionOnVacate?: string;
-  tenantCooperative: YesNoNA;
+  tenantCooperative?: YesNoNA;
   tenantCooperativeComments?: string;
-  tenantRating: number; // 1 (Poor) – 5 (Great)
+  tenantRating?: number; // 1 (Poor) – 5 (Great)
   wouldRentAgain: YesNoNA;
   wouldRentAgainWhyNot?: string;
-  tenantLeavingReason: string;
-  listedAsDefaulter: string;
-  socialMediaNegativePosts: YesNoNA;
+  tenantLeavingReason?: string;
+  listedAsDefaulter?: string;
+  socialMediaNegativePosts?: YesNoNA;
   socialMediaNegativePostsExample?: string;
-  tenantLedgerUrl: string;
+  tenantLedgerUrl?: string;
   inspectionReportUrl?: string;
   additionalComments?: string;
 }
@@ -96,53 +96,53 @@ const YES_NO_NA = ["Yes", "No", "Not Applicable"];
 const ResponseSchema = new Schema<IPropertyReferenceResponse>(
   {
     agentName: { type: String, required: true },
-    jobPosition: { type: String, required: true },
-    leaseholderOrApprovedOccupant: { type: String, enum: YES_NO_NA, required: true },
+    jobPosition: { type: String },
+    leaseholderOrApprovedOccupant: { type: String, enum: YES_NO_NA },
     agencyName: { type: String, required: true },
     agentEmail: { type: String, required: true },
-    propertyType: { type: String, required: true },
-    leaseType: { type: String, enum: ["Fixed Term", "Periodic"], required: true },
-    tenancyAgreementCommencedDate: { type: Date, required: true },
-    tenancyAgreementExpiresDate: { type: Date, required: true },
-    tenancyTerminatedByOffice: { type: String, enum: YES_NO_NA, required: true },
-    weeklyRentPaid: { type: String, required: true },
-    rentPaidTo: { type: Date, required: true },
+    propertyType: { type: String },
+    leaseType: { type: String, enum: ["Fixed Term", "Periodic"] },
+    tenancyAgreementCommencedDate: { type: Date },
+    tenancyAgreementExpiresDate: { type: Date },
+    tenancyTerminatedByOffice: { type: String, enum: YES_NO_NA },
+    weeklyRentPaid: { type: String },
+    rentPaidTo: { type: Date },
     rentPaidOnTime: { type: String, enum: YES_NO_NA, required: true },
     rentPaidLateCount: String,
     rentLateFrequency: String,
-    rentDefaultNoticeIssued: { type: String, enum: YES_NO_NA, required: true },
+    rentDefaultNoticeIssued: { type: String, enum: YES_NO_NA },
     rentDefaultNoticeIssuedReason: String,
-    noticesIssuedByOffice: { type: String, enum: YES_NO_NA, required: true },
+    noticesIssuedByOffice: { type: String, enum: YES_NO_NA },
     noticesIssuedByOfficeReason: String,
-    tenantServedNotices: { type: String, enum: YES_NO_NA, required: true },
+    tenantServedNotices: { type: String, enum: YES_NO_NA },
     tenantServedNoticesReason: String,
-    routineInspectionsConducted: { type: String, enum: YES_NO_NA, required: true },
+    routineInspectionsConducted: { type: String, enum: YES_NO_NA },
     lastRoutineInspectionDate: Date,
     routineInspectionFeedback: String,
     propertyCleanAndWellMaintained: { type: String, enum: YES_NO_NA },
     routineInspectionsComments: String,
-    tenantCaredForProperty: { type: String, enum: YES_NO_NA, required: true },
+    tenantCaredForProperty: { type: String, enum: YES_NO_NA },
     tenantCaredForPropertyComments: String,
-    gardensKeptNeat: { type: String, enum: YES_NO_NA, required: true },
-    complaintsReceived: { type: String, enum: YES_NO_NA, required: true },
+    gardensKeptNeat: { type: String, enum: YES_NO_NA },
+    complaintsReceived: { type: String, enum: YES_NO_NA },
     complaintsReceivedComments: String,
-    tenantKeptPets: { type: String, enum: YES_NO_NA, required: true },
+    tenantKeptPets: { type: String, enum: YES_NO_NA },
     petDetails: String,
     petsCausedDamage: { type: String, enum: YES_NO_NA },
-    fullBondRefundReceived: { type: String, enum: YES_NO_NA, required: true },
+    fullBondRefundReceived: { type: String, enum: YES_NO_NA },
     whyNotListDeductions: String,
-    vacateInspectionDone: { type: String, enum: YES_NO_NA, required: true },
+    vacateInspectionDone: { type: String, enum: YES_NO_NA },
     propertyConditionOnVacate: String,
-    tenantCooperative: { type: String, enum: YES_NO_NA, required: true },
+    tenantCooperative: { type: String, enum: YES_NO_NA },
     tenantCooperativeComments: String,
-    tenantRating: { type: Number, min: 1, max: 5, required: true },
+    tenantRating: { type: Number, min: 1, max: 5 },
     wouldRentAgain: { type: String, enum: YES_NO_NA, required: true },
     wouldRentAgainWhyNot: String,
-    tenantLeavingReason: { type: String, required: true },
-    listedAsDefaulter: { type: String, required: true },
-    socialMediaNegativePosts: { type: String, enum: YES_NO_NA, required: true },
+    tenantLeavingReason: { type: String },
+    listedAsDefaulter: { type: String },
+    socialMediaNegativePosts: { type: String, enum: YES_NO_NA },
     socialMediaNegativePostsExample: String,
-    tenantLedgerUrl: { type: String, required: true },
+    tenantLedgerUrl: { type: String },
     inspectionReportUrl: String,
     additionalComments: String,
   },

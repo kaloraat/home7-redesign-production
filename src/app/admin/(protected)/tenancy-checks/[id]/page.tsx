@@ -182,9 +182,14 @@ export default async function TenancyCheckDetailPage({
           <div className="mt-6 rounded-lg border border-slate-200 bg-white p-6">
             <p className="text-sm font-medium text-slate-900 mb-3">Documents</p>
             <div className="flex gap-4">
-              <a href={r.tenantLedgerUrl} target="_blank" rel="noopener noreferrer" className="text-brand-gold-dark hover:underline text-sm">
-                Tenant Ledger
-              </a>
+              {r.tenantLedgerUrl && (
+                <a href={r.tenantLedgerUrl} target="_blank" rel="noopener noreferrer" className="text-brand-gold-dark hover:underline text-sm">
+                  Tenant Ledger
+                </a>
+              )}
+              {!r.tenantLedgerUrl && !r.inspectionReportUrl && (
+                <span className="text-sm text-slate-500">No documents attached.</span>
+              )}
               {r.inspectionReportUrl && (
                 <a href={r.inspectionReportUrl} target="_blank" rel="noopener noreferrer" className="text-brand-gold-dark hover:underline text-sm">
                   Inspection Report

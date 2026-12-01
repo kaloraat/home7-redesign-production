@@ -2,92 +2,100 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import dbConnect from "@/lib/db";
 import PropertyReference from "@/models/PropertyReference";
-import { uploadFileDirectly, buildImageKey } from "@/lib/s3";
 import { notifyReferenceOutcome } from "@/lib/notifyTenancyReference";
+import { REFERENCE_REQUIRED_FIELDS, type ReferenceFieldError } from "@/lib/tenancyReference";
 
-const YES_NO_NA = z.enum(["Yes", "No", "Not Applicable"]);
+// Blank inputs arrive as "" - treat them as "not answered" so every
+// optional question can simply be skipped.
+const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 
-// Mirrors the live site's validation (FrontendController@submit_agent_form)
-// for the fields that are always required regardless of any conditional
-// follow-up (e.g. "why was rent paid late" only matters if rent WASN'T
-// paid on time). The conditional sub-fields are left optional here — the
-// public questionnaire page already shows/requires them client-side to
-// match, and this is an internal business tool (an agent responding to a
-// reference request), not adversarial public input, so trusting the
-// client's conditional logic is a reasonable trade-off against replicating
-// ~10 conditional-required rules server-side too.
+const optText = z.preprocess(blank, z.string().trim().max(5000).optional());
+const reqText = z.preprocess(blank, z.string({ error: "This question is required." }).trim().max(5000));
+const optYesNo = z.preprocess(
+  blank,
+  z.enum(["Yes", "No", "Not Applicable"], { error: "Please choose Yes, No or Not Applicable." }).optional()
+);
+const reqYesNo = z.preprocess(
+  blank,
+  z.enum(["Yes", "No", "Not Applicable"], { error: "Please choose Yes, No or Not Applicable." })
+);
+const optDate = z.preprocess(
+  blank,
+  z.coerce.date({ error: "Please enter the date as DD/MM/YYYY." }).optional()
+);
+
+// Only the questions in REFERENCE_REQUIRED_FIELDS are mandatory; the rest
+// can be left blank. Keep the two in sync.
 const FieldsSchema = z.object({
-  agentName: z.string().min(1),
-  jobPosition: z.string().min(1),
-  leaseholderOrApprovedOccupant: YES_NO_NA,
-  agencyName: z.string().min(1),
-  agentEmail: z.string().email(),
-  propertyType: z.string().min(1),
-  leaseType: z.enum(["Fixed Term", "Periodic"]),
-  tenancyAgreementCommencedDate: z.coerce.date(),
-  tenancyAgreementExpiresDate: z.coerce.date(),
-  tenancyTerminatedByOffice: YES_NO_NA,
-  weeklyRentPaid: z.string().min(1),
-  rentPaidTo: z.coerce.date(),
-  rentPaidOnTime: YES_NO_NA,
-  rentPaidLateCount: z.string().optional(),
-  rentLateFrequency: z.string().optional(),
-  rentDefaultNoticeIssued: YES_NO_NA,
-  rentDefaultNoticeIssuedReason: z.string().optional(),
-  noticesIssuedByOffice: YES_NO_NA,
-  noticesIssuedByOfficeReason: z.string().optional(),
-  tenantServedNotices: YES_NO_NA,
-  tenantServedNoticesReason: z.string().optional(),
-  routineInspectionsConducted: YES_NO_NA,
-  lastRoutineInspectionDate: z.coerce.date().optional(),
-  routineInspectionFeedback: z.string().optional(),
-  propertyCleanAndWellMaintained: YES_NO_NA.optional(),
-  routineInspectionsComments: z.string().optional(),
-  tenantCaredForProperty: YES_NO_NA,
-  tenantCaredForPropertyComments: z.string().optional(),
-  gardensKeptNeat: YES_NO_NA,
-  complaintsReceived: YES_NO_NA,
-  complaintsReceivedComments: z.string().optional(),
-  tenantKeptPets: YES_NO_NA,
-  petDetails: z.string().optional(),
-  petsCausedDamage: YES_NO_NA.optional(),
-  fullBondRefundReceived: YES_NO_NA,
-  whyNotListDeductions: z.string().optional(),
-  vacateInspectionDone: YES_NO_NA,
-  propertyConditionOnVacate: z.string().optional(),
-  tenantCooperative: YES_NO_NA,
-  tenantCooperativeComments: z.string().optional(),
-  tenantRating: z.coerce.number().int().min(1).max(5),
-  wouldRentAgain: YES_NO_NA,
-  wouldRentAgainWhyNot: z.string().optional(),
-  tenantLeavingReason: z.string().min(1),
-  listedAsDefaulter: z.string().min(1),
-  socialMediaNegativePosts: YES_NO_NA,
-  socialMediaNegativePostsExample: z.string().optional(),
-  additionalComments: z.string().optional(),
+  agentName: reqText,
+  jobPosition: optText,
+  leaseholderOrApprovedOccupant: optYesNo,
+  agencyName: reqText,
+  agentEmail: z.preprocess(
+    blank,
+    z.string({ error: "This question is required." }).trim().email({ error: "Please enter a valid email address." })
+  ),
+  propertyType: optText,
+  leaseType: z.preprocess(blank, z.enum(["Fixed Term", "Periodic"]).optional()),
+  tenancyAgreementCommencedDate: optDate,
+  tenancyAgreementExpiresDate: optDate,
+  tenancyTerminatedByOffice: optYesNo,
+  weeklyRentPaid: optText,
+  rentPaidTo: optDate,
+  rentPaidOnTime: reqYesNo,
+  rentPaidLateCount: optText,
+  rentLateFrequency: optText,
+  rentDefaultNoticeIssued: optYesNo,
+  rentDefaultNoticeIssuedReason: optText,
+  noticesIssuedByOffice: optYesNo,
+  noticesIssuedByOfficeReason: optText,
+  tenantServedNotices: optYesNo,
+  tenantServedNoticesReason: optText,
+  routineInspectionsConducted: optYesNo,
+  lastRoutineInspectionDate: optDate,
+  routineInspectionFeedback: optText,
+  propertyCleanAndWellMaintained: optYesNo,
+  routineInspectionsComments: optText,
+  tenantCaredForProperty: optYesNo,
+  tenantCaredForPropertyComments: optText,
+  gardensKeptNeat: optYesNo,
+  complaintsReceived: optYesNo,
+  complaintsReceivedComments: optText,
+  tenantKeptPets: optYesNo,
+  petDetails: optText,
+  petsCausedDamage: optYesNo,
+  fullBondRefundReceived: optYesNo,
+  whyNotListDeductions: optText,
+  vacateInspectionDone: optYesNo,
+  propertyConditionOnVacate: optText,
+  tenantCooperative: optYesNo,
+  tenantCooperativeComments: optText,
+  tenantRating: z.preprocess(
+    blank,
+    z.coerce
+      .number({ error: "Please enter a number from 1 to 5." })
+      .int({ error: "Please enter a whole number from 1 to 5." })
+      .min(1, { error: "Please enter a number from 1 to 5." })
+      .max(5, { error: "Please enter a number from 1 to 5." })
+      .optional()
+  ),
+  wouldRentAgain: reqYesNo,
+  wouldRentAgainWhyNot: optText,
+  tenantLeavingReason: optText,
+  listedAsDefaulter: optText,
+  socialMediaNegativePosts: optYesNo,
+  socialMediaNegativePostsExample: optText,
+  additionalComments: optText,
+  tenantLedgerUrl: optText,
+  inspectionReportUrl: optText,
 });
 
-const ALLOWED_FILE_TYPES = new Set([
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-]);
-const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2MB, matches the live site's limit
-
-async function uploadIfPresent(file: File | null, token: string, label: string) {
-  if (!file || file.size === 0) return undefined;
-  if (!ALLOWED_FILE_TYPES.has(file.type)) {
-    throw new Error(`${label}: unsupported file type - use PDF, JPG, PNG, DOC or DOCX`);
-  }
-  if (file.size > MAX_FILE_BYTES) {
-    throw new Error(`${label}: file is too large (max 2MB)`);
-  }
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const key = buildImageKey("tenancy-references", token, file.name);
-  return uploadFileDirectly(key, buffer, file.type);
-}
+// Compile-time check that every required field exists in the schema.
+type _RequiredFieldsExist = keyof typeof REFERENCE_REQUIRED_FIELDS extends keyof z.infer<typeof FieldsSchema>
+  ? true
+  : never;
+const _requiredFieldsExist: _RequiredFieldsExist = true;
+void _requiredFieldsExist;
 
 export async function POST(
   request: Request,
@@ -98,46 +106,60 @@ export async function POST(
   await dbConnect();
   const reference = await PropertyReference.findOne({ token });
   if (!reference) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return NextResponse.json({ error: "This reference link is not valid." }, { status: 404 });
   }
   if (reference.status !== "pending") {
-    return NextResponse.json({ error: "This reference check is already closed." }, { status: 409 });
+    return NextResponse.json(
+      { error: "This reference has already been submitted or closed. Thank you." },
+      { status: 409 }
+    );
   }
 
-  const formData = await request.formData();
-  const raw = Object.fromEntries(
-    [...formData.entries()].filter(([, v]) => typeof v === "string")
-  );
+  const raw = await request.json().catch(() => null);
+  if (!raw || typeof raw !== "object") {
+    return NextResponse.json({ error: "Your answers didn't reach us. Please try again." }, { status: 400 });
+  }
+
   const parsed = FieldsSchema.safeParse(raw);
   if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  }
-
-  let tenantLedgerUrl: string | undefined;
-  let inspectionReportUrl: string | undefined;
-  try {
-    tenantLedgerUrl = await uploadIfPresent(formData.get("tenantLedger") as File | null, token, "Tenant Ledger");
-    inspectionReportUrl = await uploadIfPresent(
-      formData.get("inspectionReport") as File | null,
-      token,
-      "Inspection Report"
-    );
-  } catch (err) {
+    const fieldErrors: ReferenceFieldError[] = parsed.error.issues.map((i) => ({
+      field: String(i.path[0] ?? ""),
+      message: i.message,
+    }));
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "File upload failed" },
+      { error: "Please fix the questions listed below.", fieldErrors },
       { status: 400 }
     );
   }
-  if (!tenantLedgerUrl) {
-    return NextResponse.json({ error: "Tenant Ledger is required" }, { status: 400 });
+
+  // Uploaded files must be ones we presigned for THIS request, not any URL.
+  const cdn = process.env.NEXT_PUBLIC_CLOUDFRONT_DOMAIN;
+  const allowedPrefix = `https://${cdn}/tenancy-references/${token}/`;
+  for (const key of ["tenantLedgerUrl", "inspectionReportUrl"] as const) {
+    const url = parsed.data[key];
+    if (url && !url.startsWith(allowedPrefix)) {
+      return NextResponse.json(
+        {
+          error: "Please fix the questions listed below.",
+          fieldErrors: [{ field: key, message: "This file didn't upload properly. Please choose it again." }],
+        },
+        { status: 400 }
+      );
+    }
   }
 
   reference.status = "completed";
   reference.submittedAt = new Date();
-  reference.response = { ...parsed.data, tenantLedgerUrl, inspectionReportUrl };
+  reference.response = parsed.data as NonNullable<typeof reference.response>;
   await reference.save();
 
-  await notifyReferenceOutcome(reference, "submitted");
+  try {
+    await notifyReferenceOutcome(reference, "submitted");
+  } catch (err) {
+    // The answers are saved; a failed notification email shouldn't tell
+    // the agent their submission failed.
+    console.error("Tenancy reference notification failed", err);
+  }
 
   return NextResponse.json({ ok: true });
 }

@@ -244,9 +244,14 @@ export function TenancyCheckPdf({ reference }: { reference: IPropertyReference }
             <View style={styles.section} wrap={false}>
               <Text style={styles.sectionTitle}>Documents</Text>
               <View style={{ flexDirection: "row", gap: 16 }}>
-                <Link src={r.tenantLedgerUrl} style={styles.link}>
-                  Tenant Ledger
-                </Link>
+                {r.tenantLedgerUrl && (
+                  <Link src={r.tenantLedgerUrl} style={styles.link}>
+                    Tenant Ledger
+                  </Link>
+                )}
+                {!r.tenantLedgerUrl && !r.inspectionReportUrl && (
+                  <Text style={styles.fieldValue}>No documents attached.</Text>
+                )}
                 {r.inspectionReportUrl && (
                   <Link src={r.inspectionReportUrl} style={styles.link}>
                     Inspection Report

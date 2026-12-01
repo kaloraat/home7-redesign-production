@@ -88,6 +88,9 @@ export function DateInput({
         onChange={handleChange}
         maxLength={10}
         required={required}
+        // Lets a noValidate form find a half-typed date (it carries a
+        // custom validity error) and name the field in its own error list.
+        data-date-for={name}
         className={className}
       />
       <input type="hidden" name={name} value={iso} />
