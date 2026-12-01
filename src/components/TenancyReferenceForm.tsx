@@ -94,6 +94,52 @@ function labelFor(field: string) {
   );
 }
 
+/** Questions shown as required (red *) that don't actually block
+ * submission. If any are left blank, the agent gets a "are you sure?"
+ * popup listing them, so they're nudged to complete the reference but
+ * never stuck. Follow-ups only count when their parent answer makes them
+ * appear (they aren't in the DOM otherwise). */
+const RECOMMENDED_FIELDS: Array<{ name: string; label: string }> = [
+  { name: "jobPosition", label: "What is your job position?" },
+  { name: "leaseholderOrApprovedOccupant", label: "Is/was the tenant a leaseholder or approved occupant?" },
+  { name: "propertyType", label: "What kind of property were/are they renting?" },
+  { name: "leaseType", label: "Lease Type" },
+  { name: "tenancyAgreementCommencedDate", label: "Date tenancy agreement commenced" },
+  { name: "tenancyAgreementExpiresDate", label: "Date tenancy agreement expires" },
+  { name: "tenancyTerminatedByOffice", label: "Did your office terminate the tenancy?" },
+  { name: "weeklyRentPaid", label: "Can you confirm the weekly rent paid?" },
+  { name: "rentPaidTo", label: "When is their rent paid to?" },
+  { name: "rentPaidLateCount", label: "How often was the rent paid late?" },
+  { name: "rentLateFrequency", label: "Max. period of arrears in days" },
+  { name: "rentDefaultNoticeIssued", label: "During their tenancy was a Rent Default Notice issued?" },
+  { name: "rentDefaultNoticeIssuedReason", label: "Rent Default Notice: reason" },
+  { name: "noticesIssuedByOffice", label: "Were any Notices ever issued by your office?" },
+  { name: "noticesIssuedByOfficeReason", label: "Notices issued by your office: reason" },
+  { name: "tenantServedNotices", label: "Has the tenant served any Notices on the landlord?" },
+  { name: "tenantServedNoticesReason", label: "Notices served by the tenant: reason" },
+  { name: "routineInspectionsConducted", label: "Did you carry out periodic/routine inspections?" },
+  { name: "lastRoutineInspectionDate", label: "When was the last routine inspection conducted?" },
+  { name: "routineInspectionFeedback", label: "How did you find the routine inspections?" },
+  { name: "propertyCleanAndWellMaintained", label: "Was the property found to be clean, undamaged and well maintained?" },
+  { name: "tenantCaredForProperty", label: "Did they care for the property?" },
+  { name: "gardensKeptNeat", label: "Were the gardens kept neat and tidy?" },
+  { name: "complaintsReceived", label: "Did you receive any complaints during the tenancy?" },
+  { name: "tenantKeptPets", label: "Did the tenant keep any pets on the property?" },
+  { name: "petDetails", label: "Pet details (kind/breed, how many, behaviour)" },
+  { name: "fullBondRefundReceived", label: "Did they/will they receive a full bond refund?" },
+  { name: "whyNotListDeductions", label: "Why not? List deductions" },
+  { name: "vacateInspectionDone", label: "Has the Vacate Inspection been done?" },
+  { name: "propertyConditionOnVacate", label: "Condition of the property when they vacated" },
+  { name: "tenantCooperative", label: "Was/is the tenant co-operative and pleasant to deal with?" },
+  { name: "tenantRating", label: "How would you rate this tenant?" },
+  { name: "wouldRentAgainWhyNot", label: "Would you rent again: why not?" },
+  { name: "tenantLeavingReason", label: "What is/was the reason for the tenant leaving this property?" },
+  { name: "listedAsDefaulter", label: "Do you have plans to list or have you listed this person as a defaulter?" },
+  { name: "socialMediaNegativePosts", label: "Have the tenants posted damaging comments on social media?" },
+  { name: "socialMediaNegativePostsExample", label: "Social media: please provide an example" },
+  { name: "tenantLedger", label: "Tenant Ledger (file upload)" },
+];
+
 const FILE_FIELDS = [
   { input: "tenantLedger", urlField: "tenantLedgerUrl" },
   { input: "inspectionReport", urlField: "inspectionReportUrl" },
@@ -129,6 +175,13 @@ export function TenancyReferenceForm({
   // File -> uploaded URL, so a retry after a failed submit doesn't upload
   // the same file again.
   const uploadedFiles = useRef(new Map<File, string>());
+  // Validated answers waiting on the "some questions are unanswered, submit
+  // anyway?" popup. Null when the popup is closed.
+  const [pending, setPending] = useState<{
+    data: Record<string, string>;
+    files: Array<{ urlField: string; field: string; file: File }>;
+    missing: Array<{ name: string; label: string }>;
+  } | null>(null);
 
   function errorFor(name: string) {
     return fieldErrors.find((e) => e.field === name);
@@ -144,7 +197,14 @@ export function TenancyReferenceForm({
   }
 
   function scrollToField(name: string) {
-    document.getElementById(`field-${name}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    // Pills have a wrapper id; dates scroll to their visible text box; any
+    // other field scrolls to the input itself.
+    const el =
+      document.getElementById(`field-${name}`) ??
+      document.querySelector<HTMLElement>(`[data-date-for="${name}"]`) ??
+      document.querySelector<HTMLElement>(`form [name="${name}"]:not([type="hidden"])`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (el && "focus" in el && el.tagName !== "DIV") (el as HTMLInputElement).focus({ preventScroll: true });
   }
 
   function showErrors(errors: ReferenceFieldError[], message: string) {
@@ -230,8 +290,15 @@ export function TenancyReferenceForm({
     // REFERENCE_REQUIRED_FIELDS). Everything else may be left blank, but
     // anything that IS filled in must make sense, e.g. a full date.
     const errors: ReferenceFieldError[] = [];
-    for (const field of Object.keys(REFERENCE_REQUIRED_FIELDS)) {
-      if (!data[field]) errors.push({ field, message: "This question is required." });
+    const requiredMessages: Record<keyof typeof REFERENCE_REQUIRED_FIELDS, string> = {
+      agentName: "Please enter your name.",
+      agencyName: "Please enter your agency's name.",
+      agentEmail: "Please enter your email address.",
+      rentPaidOnTime: "Please choose Yes, No or Not Applicable.",
+      wouldRentAgain: "Please choose Yes, No or Not Applicable.",
+    };
+    for (const [field, message] of Object.entries(requiredMessages)) {
+      if (!data[field]) errors.push({ field, message });
     }
     if (data.agentEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.agentEmail)) {
       errors.push({ field: "agentEmail", message: "Please enter a valid email address." });
@@ -264,6 +331,27 @@ export function TenancyReferenceForm({
       return;
     }
 
+    // Not blocking, but worth a nudge: list the unanswered questions that
+    // are on screen and let the agent choose to finish them or submit.
+    const missing = RECOMMENDED_FIELDS.filter(({ name }) => {
+      const el = form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null;
+      if (!el) return false; // follow-up question not shown
+      if (el instanceof HTMLInputElement && el.type === "file") return !el.files?.length;
+      return !el.value.trim();
+    });
+    if (missing.length) {
+      setPending({ data, files, missing });
+      return;
+    }
+
+    await sendReference(data, files);
+  }
+
+  async function sendReference(
+    data: Record<string, string>,
+    files: Array<{ urlField: string; field: string; file: File }>
+  ) {
+    setPending(null);
     setStatus("submitting");
 
     for (const { urlField, field, file } of files) {
@@ -489,10 +577,7 @@ export function TenancyReferenceForm({
   return (
     <form onSubmit={handleSubmit} noValidate className="rounded-lg border border-slate-200 bg-white p-6 sm:p-8 space-y-8">
       <section className="space-y-4">
-        <div className="rounded-md bg-slate-50 border border-slate-200 px-4 py-3 text-sm text-slate-600">
-          Only the questions marked <Req /> are required. Everything else is optional, so please
-          answer what you can and leave the rest blank.
-        </div>
+        <p className="text-red-600 text-sm font-medium">Mandatory Questions</p>
 
         <div id="field-agentName" className={fieldHighlightClass("agentName")}>
           <label className={labelClass}>What is your name? <Req /></label>
@@ -500,13 +585,13 @@ export function TenancyReferenceForm({
           {fieldError("agentName")}
         </div>
         <div>
-          <label className={labelClass}>What is your job position?</label>
+          <label className={labelClass}>What is your job position? <Req /></label>
           <input name="jobPosition" defaultValue={jobPosition} className={inputClass} />
         </div>
         <div id="field-leaseholderOrApprovedOccupant" className={fieldHighlightClass("leaseholderOrApprovedOccupant")}>
           <label className={labelClass}>
             Can you confirm that this tenant is/was a leaseholder or an approved occupant at the
-            mentioned property?
+            mentioned property? <Req />
           </label>
           <YesNoPills value={leaseholder} onChange={setLeaseholder} />
           <input type="hidden" name="leaseholderOrApprovedOccupant" value={leaseholder} />
@@ -523,12 +608,12 @@ export function TenancyReferenceForm({
         </div>
         <div>
           <label className={labelClass}>
-            What kind of property were/are they renting? (house/apartment/any gardens/old/new)
+            What kind of property were/are they renting? (house/apartment/any gardens/old/new) <Req />
           </label>
           <input name="propertyType" className={inputClass} />
         </div>
         <div>
-          <label className={labelClass}>Lease Type</label>
+          <label className={labelClass}>Lease Type <Req /></label>
           <select name="leaseType" className={inputClass}>
             <option value="">Select…</option>
             <option value="Fixed Term">Fixed Term</option>
@@ -537,18 +622,18 @@ export function TenancyReferenceForm({
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div id="field-tenancyAgreementCommencedDate" className={fieldHighlightClass("tenancyAgreementCommencedDate")}>
-            <label className={labelClass}>Date tenancy agreement commenced</label>
+            <label className={labelClass}>Date tenancy agreement commenced <Req /></label>
             <DateInput name="tenancyAgreementCommencedDate" />
             {fieldError("tenancyAgreementCommencedDate")}
           </div>
           <div id="field-tenancyAgreementExpiresDate" className={fieldHighlightClass("tenancyAgreementExpiresDate")}>
-            <label className={labelClass}>Date tenancy agreement expires</label>
+            <label className={labelClass}>Date tenancy agreement expires <Req /></label>
             <DateInput name="tenancyAgreementExpiresDate" />
             {fieldError("tenancyAgreementExpiresDate")}
           </div>
         </div>
         <div id="field-tenancyTerminatedByOffice" className={fieldHighlightClass("tenancyTerminatedByOffice")}>
-          <label className={labelClass}>Did your office terminate the tenancy?</label>
+          <label className={labelClass}>Did your office terminate the tenancy? <Req /></label>
           <YesNoPills value={terminatedByOffice} onChange={setTerminatedByOffice} />
           <input type="hidden" name="tenancyTerminatedByOffice" value={terminatedByOffice} />
         </div>
@@ -556,11 +641,11 @@ export function TenancyReferenceForm({
 
       <section className="space-y-4 pt-6 border-t border-slate-100">
         <div>
-          <label className={labelClass}>Can you confirm the weekly rent paid?</label>
+          <label className={labelClass}>Can you confirm the weekly rent paid? <Req /></label>
           <input name="weeklyRentPaid" className={inputClass} />
         </div>
         <div id="field-rentPaidTo" className={fieldHighlightClass("rentPaidTo")}>
-          <label className={labelClass}>When is their rent paid to?</label>
+          <label className={labelClass}>When is their rent paid to? <Req /></label>
           <DateInput name="rentPaidTo" />
           {fieldError("rentPaidTo")}
         </div>
@@ -572,23 +657,23 @@ export function TenancyReferenceForm({
           {rentPaidOnTime === "No" && (
             <div className="mt-3 ml-2 space-y-3">
               <div>
-                <label className={labelClass}>How often was the rent paid late?</label>
+                <label className={labelClass}>How often was the rent paid late? <Req /></label>
                 <input name="rentPaidLateCount" className={inputClass} />
               </div>
               <div>
-                <label className={labelClass}>Max. period of arrears in days</label>
+                <label className={labelClass}>Max. period of arrears in days <Req /></label>
                 <input name="rentLateFrequency" className={inputClass} />
               </div>
             </div>
           )}
         </div>
         <div id="field-rentDefaultNoticeIssued" className={fieldHighlightClass("rentDefaultNoticeIssued")}>
-          <label className={labelClass}>During their tenancy was a Rent Default Notice issued?</label>
+          <label className={labelClass}>During their tenancy was a Rent Default Notice issued? <Req /></label>
           <YesNoPills value={rentDefaultNoticeIssued} onChange={setRentDefaultNoticeIssued} />
           <input type="hidden" name="rentDefaultNoticeIssued" value={rentDefaultNoticeIssued} />
           {rentDefaultNoticeIssued === "Yes" && (
             <div className="mt-3 ml-2">
-              <label className={labelClass}>Reason</label>
+              <label className={labelClass}>Reason <Req /></label>
               <input name="rentDefaultNoticeIssuedReason" className={inputClass} />
             </div>
           )}
@@ -597,44 +682,44 @@ export function TenancyReferenceForm({
 
       <section className="space-y-4 pt-6 border-t border-slate-100">
         <div id="field-noticesIssuedByOffice" className={fieldHighlightClass("noticesIssuedByOffice")}>
-          <label className={labelClass}>Were any Notices ever issued by your office?</label>
+          <label className={labelClass}>Were any Notices ever issued by your office? <Req /></label>
           <YesNoPills value={noticesIssuedByOffice} onChange={setNoticesIssuedByOffice} />
           <input type="hidden" name="noticesIssuedByOffice" value={noticesIssuedByOffice} />
           {noticesIssuedByOffice === "Yes" && (
             <div className="mt-3 ml-2">
-              <label className={labelClass}>Reason</label>
+              <label className={labelClass}>Reason <Req /></label>
               <input name="noticesIssuedByOfficeReason" className={inputClass} />
             </div>
           )}
         </div>
         <div id="field-tenantServedNotices" className={fieldHighlightClass("tenantServedNotices")}>
-          <label className={labelClass}>Has the tenant served any Notices on the landlord?</label>
+          <label className={labelClass}>Has the tenant served any Notices on the landlord? <Req /></label>
           <YesNoPills value={tenantServedNotices} onChange={setTenantServedNotices} />
           <input type="hidden" name="tenantServedNotices" value={tenantServedNotices} />
           {tenantServedNotices === "Yes" && (
             <div className="mt-3 ml-2">
-              <label className={labelClass}>Reason</label>
+              <label className={labelClass}>Reason <Req /></label>
               <input name="tenantServedNoticesReason" className={inputClass} />
             </div>
           )}
         </div>
         <div id="field-routineInspectionsConducted" className={fieldHighlightClass("routineInspectionsConducted")}>
-          <label className={labelClass}>Did you carry out periodic/routine inspections?</label>
+          <label className={labelClass}>Did you carry out periodic/routine inspections? <Req /></label>
           <YesNoPills value={routineInspectionsConducted} onChange={setRoutineInspectionsConducted} />
           <input type="hidden" name="routineInspectionsConducted" value={routineInspectionsConducted} />
           {routineInspectionsConducted === "Yes" && (
             <div className="mt-3 ml-2 space-y-3">
               <div id="field-lastRoutineInspectionDate" className={fieldHighlightClass("lastRoutineInspectionDate")}>
-                <label className={labelClass}>When was the last routine inspection conducted?</label>
+                <label className={labelClass}>When was the last routine inspection conducted? <Req /></label>
                 <DateInput name="lastRoutineInspectionDate" />
                 {fieldError("lastRoutineInspectionDate")}
               </div>
               <div>
-                <label className={labelClass}>How did you find the routine inspections?</label>
+                <label className={labelClass}>How did you find the routine inspections? <Req /></label>
                 <input name="routineInspectionFeedback" className={inputClass} />
               </div>
               <div>
-                <label className={labelClass}>Was the property found to be clean, undamaged and well maintained?</label>
+                <label className={labelClass}>Was the property found to be clean, undamaged and well maintained? <Req /></label>
                 <select name="propertyCleanAndWellMaintained" className={inputClass}>
                   <option value="">Select…</option>
                   {YES_NO_NA_OPTIONS.map((o) => (
@@ -653,7 +738,7 @@ export function TenancyReferenceForm({
 
       <section className="space-y-4 pt-6 border-t border-slate-100">
         <div id="field-tenantCaredForProperty" className={fieldHighlightClass("tenantCaredForProperty")}>
-          <label className={labelClass}>Did they care for the property?</label>
+          <label className={labelClass}>Did they care for the property? <Req /></label>
           <YesNoPills value={tenantCared} onChange={setTenantCared} />
           <input type="hidden" name="tenantCaredForProperty" value={tenantCared} />
           <div className="mt-3">
@@ -662,12 +747,12 @@ export function TenancyReferenceForm({
           </div>
         </div>
         <div id="field-gardensKeptNeat" className={fieldHighlightClass("gardensKeptNeat")}>
-          <label className={labelClass}>Were the gardens kept neat and tidy?</label>
+          <label className={labelClass}>Were the gardens kept neat and tidy? <Req /></label>
           <YesNoPills value={gardensNeat} onChange={setGardensNeat} />
           <input type="hidden" name="gardensKeptNeat" value={gardensNeat} />
         </div>
         <div id="field-complaintsReceived" className={fieldHighlightClass("complaintsReceived")}>
-          <label className={labelClass}>Did you receive any complaints during the tenancy?</label>
+          <label className={labelClass}>Did you receive any complaints during the tenancy? <Req /></label>
           <YesNoPills value={complaintsReceived} onChange={setComplaintsReceived} />
           <input type="hidden" name="complaintsReceived" value={complaintsReceived} />
           {complaintsReceived === "Yes" && (
@@ -678,13 +763,13 @@ export function TenancyReferenceForm({
           )}
         </div>
         <div id="field-tenantKeptPets" className={fieldHighlightClass("tenantKeptPets")}>
-          <label className={labelClass}>Did the tenant keep any pets on the property?</label>
+          <label className={labelClass}>Did the tenant keep any pets on the property? <Req /></label>
           <YesNoPills value={tenantKeptPets} onChange={setTenantKeptPets} />
           <input type="hidden" name="tenantKeptPets" value={tenantKeptPets} />
           {tenantKeptPets === "Yes" && (
             <div className="mt-3 ml-2 space-y-3">
               <div>
-                <label className={labelClass}>If yes, what kind/breed, how many, and how was/is the behaviour of the pet/s?</label>
+                <label className={labelClass}>If yes, what kind/breed, how many, and how was/is the behaviour of the pet/s? <Req /></label>
                 <input name="petDetails" className={inputClass} />
               </div>
               <div>
@@ -703,29 +788,29 @@ export function TenancyReferenceForm({
 
       <section className="space-y-4 pt-6 border-t border-slate-100">
         <div id="field-fullBondRefundReceived" className={fieldHighlightClass("fullBondRefundReceived")}>
-          <label className={labelClass}>Did they/will they receive a full bond refund?</label>
+          <label className={labelClass}>Did they/will they receive a full bond refund? <Req /></label>
           <YesNoPills value={fullBondRefundReceived} onChange={setFullBondRefundReceived} />
           <input type="hidden" name="fullBondRefundReceived" value={fullBondRefundReceived} />
           {fullBondRefundReceived === "No" && (
             <div className="mt-3 ml-2">
-              <label className={labelClass}>Why not? List deductions</label>
+              <label className={labelClass}>Why not? List deductions <Req /></label>
               <input name="whyNotListDeductions" className={inputClass} />
             </div>
           )}
         </div>
         <div id="field-vacateInspectionDone" className={fieldHighlightClass("vacateInspectionDone")}>
-          <label className={labelClass}>Has the Vacate Inspection been done?</label>
+          <label className={labelClass}>Has the Vacate Inspection been done? <Req /></label>
           <YesNoPills value={vacateInspectionDone} onChange={setVacateInspectionDone} />
           <input type="hidden" name="vacateInspectionDone" value={vacateInspectionDone} />
           {vacateInspectionDone === "Yes" && (
             <div className="mt-3 ml-2">
-              <label className={labelClass}>What was the condition of the property when they vacated?</label>
+              <label className={labelClass}>What was the condition of the property when they vacated? <Req /></label>
               <input name="propertyConditionOnVacate" className={inputClass} />
             </div>
           )}
         </div>
         <div id="field-tenantCooperative" className={fieldHighlightClass("tenantCooperative")}>
-          <label className={labelClass}>Was/is the tenant co-operative and pleasant to deal with?</label>
+          <label className={labelClass}>Was/is the tenant co-operative and pleasant to deal with? <Req /></label>
           <YesNoPills value={tenantCooperative} onChange={setTenantCooperative} />
           <input type="hidden" name="tenantCooperative" value={tenantCooperative} />
           <div className="mt-3">
@@ -737,7 +822,7 @@ export function TenancyReferenceForm({
 
       <section className="space-y-4 pt-6 border-t border-slate-100">
         <div id="field-tenantRating" className={fieldHighlightClass("tenantRating")}>
-          <label className={labelClass}>How would you rate this tenant? 1 (Poor) to 5 (Great)</label>
+          <label className={labelClass}>How would you rate this tenant? 1 (Poor) to 5 (Great) <Req /></label>
           <input name="tenantRating" type="number" min={1} max={5} className={inputClass} />
           {fieldError("tenantRating")}
         </div>
@@ -748,29 +833,29 @@ export function TenancyReferenceForm({
           <input type="hidden" name="wouldRentAgain" value={wouldRentAgain} />
           {wouldRentAgain === "No" && (
             <div className="mt-3 ml-2">
-              <label className={labelClass}>Why not?</label>
+              <label className={labelClass}>Why not? <Req /></label>
               <input name="wouldRentAgainWhyNot" className={inputClass} />
             </div>
           )}
         </div>
         <div>
-          <label className={labelClass}>What is/was the reason for the tenant leaving this property?</label>
+          <label className={labelClass}>What is/was the reason for the tenant leaving this property? <Req /></label>
           <input name="tenantLeavingReason" className={inputClass} />
         </div>
         <div>
-          <label className={labelClass}>Do you have plans to list or have you listed this person as a defaulter?</label>
+          <label className={labelClass}>Do you have plans to list or have you listed this person as a defaulter? <Req /></label>
           <input name="listedAsDefaulter" className={inputClass} />
         </div>
         <div id="field-socialMediaNegativePosts" className={fieldHighlightClass("socialMediaNegativePosts")}>
           <label className={labelClass}>
             Have the tenants been known to post comments on social media that could damage the
-            landlord or agent&apos;s reputation?
+            landlord or agent&apos;s reputation? <Req />
           </label>
           <YesNoPills value={socialMediaNegativePosts} onChange={setSocialMediaNegativePosts} />
           <input type="hidden" name="socialMediaNegativePosts" value={socialMediaNegativePosts} />
           {socialMediaNegativePosts === "Yes" && (
             <div className="mt-3 ml-2">
-              <label className={labelClass}>Please provide an example</label>
+              <label className={labelClass}>Please provide an example <Req /></label>
               <input name="socialMediaNegativePostsExample" className={inputClass} />
             </div>
           )}
@@ -778,12 +863,10 @@ export function TenancyReferenceForm({
       </section>
 
       <section className="space-y-4 pt-6 border-t border-slate-100">
-        <p className="text-sm text-slate-600">
-          Documents (optional, PDF, JPG, PNG, DOC or DOCX, up to {REFERENCE_MAX_FILE_MB}MB each).
-          The tenant ledger helps us a lot if you have it handy.
-        </p>
+        <p className="text-red-600 text-sm font-medium">Please provide the following</p>
+        <p className="text-xs text-slate-500">PDF, JPG, PNG, DOC or DOCX, up to {REFERENCE_MAX_FILE_MB}MB each.</p>
         <div id="field-tenantLedger" className={fieldHighlightClass("tenantLedger")}>
-          <label className={labelClass}>Tenant Ledger</label>
+          <label className={labelClass}>Tenant Ledger <Req /></label>
           <input name="tenantLedger" type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" className={inputClass} />
           {fieldError("tenantLedger")}
         </div>
@@ -795,6 +878,7 @@ export function TenancyReferenceForm({
       </section>
 
       <section className="space-y-4 pt-6 border-t border-slate-100">
+        <p className="text-slate-400 text-sm font-medium">Non-mandatory</p>
         <div>
           <label className={labelClass}>Additional Comments</label>
           <textarea name="additionalComments" rows={3} className={inputClass} />
@@ -840,6 +924,69 @@ export function TenancyReferenceForm({
           {status === "submitting" ? "Submitting, please wait..." : "Submit"}
         </button>
       </div>
+
+      {pending && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="missing-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+          onClick={() => setPending(null)}
+        >
+          <div
+            className="w-full max-w-lg max-h-[85vh] flex flex-col rounded-lg bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 pt-6">
+              <p id="missing-title" className="font-display text-lg text-brand-navy">
+                {pending.missing.length === 1
+                  ? "1 question hasn't been answered"
+                  : `${pending.missing.length} questions haven't been answered`}
+              </p>
+              <p className="mt-1 text-sm text-slate-600">
+                A complete reference helps us assess {tenantName}&apos;s application. Would you like to
+                complete these, or submit as it is?
+              </p>
+            </div>
+            <ul className="mt-4 flex-1 overflow-y-auto px-6 space-y-1.5 text-sm">
+              {pending.missing.map((m) => (
+                <li key={m.name}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPending(null);
+                      setTimeout(() => scrollToField(m.name), 0);
+                    }}
+                    className="text-left text-brand-navy underline underline-offset-2 hover:text-brand-gold-dark cursor-pointer"
+                  >
+                    {m.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 px-6 py-5 mt-4 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => sendReference(pending.data, pending.files)}
+                className="rounded px-5 py-2.5 text-sm font-medium text-slate-700 border border-slate-300 hover:bg-slate-50 cursor-pointer"
+              >
+                Submit anyway
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const first = pending.missing[0]?.name;
+                  setPending(null);
+                  if (first) setTimeout(() => scrollToField(first), 0);
+                }}
+                className="bg-brand-gold text-brand-navy rounded px-5 py-2.5 text-sm font-semibold hover:brightness-95 cursor-pointer"
+              >
+                Complete these questions
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </form>
   );
 }
