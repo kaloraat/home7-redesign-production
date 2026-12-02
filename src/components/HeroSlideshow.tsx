@@ -24,16 +24,16 @@ type Slide = {
 };
 
 const SLIDES: Slide[] = [
-  { src: "/images/video-slider/5.jpg", alt: "Aerial view of the Liverpool CBD, South West Sydney", focus: "50% 50%", motion: "zoom-in" },
-  { src: "/images/video-slider/1.jpg", alt: "Luxury apartment overlooking Sydney Harbour and the Opera House", focus: "60% 50%", motion: "pan-left" },
+  { src: "/images/video-slider/1.jpg", alt: "Luxury apartment overlooking Sydney Harbour and the Opera House", focus: "60% 50%", motion: "zoom-in" },
+  { src: "/images/video-slider/2.jpg", alt: "Home7 agent signing a property agreement", focus: "45% 40%", motion: "pan-left" },
   { src: "/images/video-slider/3.jpg", alt: "Home7 agents celebrating a successful auction", focus: "52% 40%", motion: "zoom-out" },
-  { src: "/images/video-slider/2.jpg", alt: "Home7 agent signing a property agreement", focus: "45% 40%", motion: "pan-right" },
-  { src: "/images/video-slider/4.jpg", alt: "Home7 Real Estate office reception in Liverpool", focus: "62% 50%", motion: "zoom-in" },
+  { src: "/images/video-slider/4.jpg", alt: "Home7 Real Estate office reception in Liverpool", focus: "62% 50%", motion: "pan-right" },
+  { src: "/images/video-slider/5.jpg", alt: "Aerial view of the Liverpool CBD, South West Sydney", focus: "50% 50%", motion: "zoom-in" },
   { src: "/images/video-slider/6.jpg", alt: "Handshake in front of a family home after a sale", focus: "50% 55%", motion: "zoom-out" },
 ];
 
-const HOLD_MS = 5500; // how long each photo is the active one
-const FADE_MS = 1500; // crossfade length
+const HOLD_MS = 2750; // how long each photo is the active one
+const FADE_MS = 750; // crossfade length
 // Each photo keeps moving through its fade-out, so the motion lasts a
 // little longer than its turn.
 const MOTION_MS = HOLD_MS + FADE_MS + 200;
