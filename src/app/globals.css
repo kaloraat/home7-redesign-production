@@ -72,6 +72,16 @@ body {
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
+/* Ken Burns motions for HeroSlideshow (duration set inline per slide). */
+.kb-zoom-in { animation: kb-zoom-in linear forwards; }
+.kb-zoom-out { animation: kb-zoom-out linear forwards; }
+.kb-pan-left { animation: kb-pan-left linear forwards; }
+.kb-pan-right { animation: kb-pan-right linear forwards; }
+@keyframes kb-zoom-in { from { transform: scale(1.02); } to { transform: scale(1.14); } }
+@keyframes kb-zoom-out { from { transform: scale(1.14); } to { transform: scale(1.02); } }
+@keyframes kb-pan-left { from { transform: scale(1.12) translateX(3%); } to { transform: scale(1.12) translateX(-3%); } }
+@keyframes kb-pan-right { from { transform: scale(1.12) translateX(-3%); } to { transform: scale(1.12) translateX(3%); } }
+
 /*
  * Bold by default, site-wide — every heading already uses the `font-display`
  * utility (it's the established pattern throughout the app), so setting the
