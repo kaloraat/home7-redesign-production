@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 export default function HeroPreviewPage() {
   return (
     <div>
-      <section className="relative overflow-hidden flex flex-col min-h-109.25 -mt-14.25 min-[430px]:min-h-102.25 min-[430px]:-mt-7.25 sm:min-h-113.25 sm:-mt-8.25 lg:h-[clamp(560px,calc(100svh_-_72px),900px)] lg:mt-0">
+      <section className="relative overflow-hidden flex flex-col min-h-109.25 -mt-14.25 min-[430px]:min-h-102.25 min-[430px]:-mt-7.25 sm:min-h-113.25 sm:-mt-8.25 lg:h-110 lg:mt-0">
         <HeroSlideshow />
         <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/72 to-black/55" />
 
