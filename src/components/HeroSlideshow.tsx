@@ -24,11 +24,11 @@ type Slide = {
   // strip (440px tall) and only a horizontal band of each photo shows.
   // The zoom/pan also scales from this point so that edge stays in frame.
   focusLg?: string;
-  motion: "zoom-in" | "zoom-out" | "pan-left" | "pan-right";
+  motion: "zoom-in" | "zoom-in-left" | "zoom-out" | "pan-left" | "pan-right";
 };
 
 const SLIDES: Slide[] = [
-  { src: "/images/video-slider/1.jpg", alt: "Luxury apartment overlooking Sydney Harbour and the Opera House", focus: "60% 50%", motion: "zoom-in" },
+  { src: "/images/video-slider/1.jpg", alt: "Luxury apartment overlooking Sydney Harbour and the Opera House", focus: "60% 50%", motion: "zoom-in-left" },
   { src: "/images/video-slider/2.jpg", alt: "Home7 agent signing a property agreement", focus: "45% 40%", focusLg: "50% 0%", motion: "pan-left" },
   { src: "/images/video-slider/3.jpg", alt: "Home7 agents celebrating a successful auction", focus: "52% 40%", motion: "zoom-out" },
   { src: "/images/video-slider/4.jpg", alt: "Home7 Real Estate office reception in Liverpool", focus: "62% 50%", motion: "pan-right" },

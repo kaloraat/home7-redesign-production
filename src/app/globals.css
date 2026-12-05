@@ -76,9 +76,11 @@ body {
 .kb-zoom-in { animation: kb-zoom-in linear forwards; }
 .kb-zoom-out { animation: kb-zoom-out linear forwards; }
 .kb-pan-left { animation: kb-pan-left linear forwards; }
+.kb-zoom-in-left { animation: kb-zoom-in-left linear forwards; }
 .kb-pan-right { animation: kb-pan-right linear forwards; }
 @keyframes kb-zoom-in { from { transform: scale(1.02); } to { transform: scale(1.14); } }
 @keyframes kb-zoom-out { from { transform: scale(1.14); } to { transform: scale(1.02); } }
+@keyframes kb-zoom-in-left { from { transform: scale(1.08) translateX(3%); } to { transform: scale(1.2) translateX(-3%); } }
 @keyframes kb-pan-left { from { transform: scale(1.12) translateX(3%); } to { transform: scale(1.12) translateX(-3%); } }
 @keyframes kb-pan-right { from { transform: scale(1.12) translateX(-3%); } to { transform: scale(1.12) translateX(3%); } }
 
