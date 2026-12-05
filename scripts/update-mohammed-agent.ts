@@ -18,7 +18,7 @@ async function main() {
     { slug: "mohammed-r-islam" },
     {
       mobile: "0424 955 108",
-      photo: "/images/team/mohammed-r-islam.png",
+      photo: "/images/team/mohammed-r-islam.jpg",
       facebook: "https://www.facebook.com/profile.php?id=100063818245277",
       linkedin: "https://www.linkedin.com/in/mohammed-r-islam-2a9266b7/",
       bio: "Mohammed has built a strong reputation as a highly skilled negotiator and exceptional sales strategist. He is known for providing the highest level of service to all our clients. Mohammed consistently exceeds vendor expectations, including recent record sales in Sydney, Liverpool, Minto, Campbelltown, Glenfield, Oran Park, Bardia, Denham Court, Mittagong, Bankstown and Rockdale. As a Sydney resident, he has a great appreciation for the history of the area and shares a love of the vibrant lifestyle on offer. A proven high achiever, Mohammed's proficiency across a broad range of property — from apartments to multi-million dollar homes — ensures that all our clients receive knowledgeable and genuine advice appropriate to current market conditions. An outstanding communicator with exceptional local knowledge, Mohammed consistently achieves extraordinary results with honesty and tenacity, the building blocks from which he approaches our day-to-day business.",

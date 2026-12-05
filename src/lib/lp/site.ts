@@ -27,7 +27,7 @@ export const SITE = {
     role: "Principal",
     mobileDisplay: COMPANY.mobileSecondary, // "0430 303 059"
     mobileHref: "tel:+61430303059",
-    photo: "/images/team/mohammed-r-islam.png",
+    photo: "/images/team/mohammed-r-islam.jpg",
     profileUrl: "/agent/mohammed-r-islam",
   },
 };
