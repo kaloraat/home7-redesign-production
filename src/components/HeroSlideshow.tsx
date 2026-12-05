@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 /**
  * Photo slideshow that moves like a background video: each photo slowly
@@ -20,16 +20,20 @@ type Slide = {
   alt: string;
   // Where to anchor the crop on narrow (portrait) screens.
   focus: string;
+  // Where to anchor the crop from lg up, where the hero is a short, wide
+  // strip (440px tall) and only a horizontal band of each photo shows.
+  // The zoom/pan also scales from this point so that edge stays in frame.
+  focusLg?: string;
   motion: "zoom-in" | "zoom-out" | "pan-left" | "pan-right";
 };
 
 const SLIDES: Slide[] = [
   { src: "/images/video-slider/1.jpg", alt: "Luxury apartment overlooking Sydney Harbour and the Opera House", focus: "60% 50%", motion: "zoom-in" },
-  { src: "/images/video-slider/2.jpg", alt: "Home7 agent signing a property agreement", focus: "45% 40%", motion: "pan-left" },
+  { src: "/images/video-slider/2.jpg", alt: "Home7 agent signing a property agreement", focus: "45% 40%", focusLg: "50% 0%", motion: "pan-left" },
   { src: "/images/video-slider/3.jpg", alt: "Home7 agents celebrating a successful auction", focus: "52% 40%", motion: "zoom-out" },
   { src: "/images/video-slider/4.jpg", alt: "Home7 Real Estate office reception in Liverpool", focus: "62% 50%", motion: "pan-right" },
   { src: "/images/video-slider/5.jpg", alt: "Aerial view of the Liverpool CBD, South West Sydney", focus: "50% 50%", motion: "zoom-in" },
-  { src: "/images/video-slider/6.jpg", alt: "Handshake in front of a family home after a sale", focus: "50% 55%", motion: "zoom-out" },
+  { src: "/images/video-slider/6.jpg", alt: "Handshake in front of a family home after a sale", focus: "50% 55%", focusLg: "50% 100%", motion: "zoom-out" },
 ];
 
 const HOLD_MS = 2750; // how long each photo is the active one
@@ -76,10 +80,16 @@ export default function HeroSlideshow() {
               priority={i === 0}
               loading={i === 0 ? undefined : "eager"}
               fetchPriority={i === 0 ? "high" : "low"}
-              className={`object-cover lg:object-center! will-change-transform motion-reduce:animate-none! ${
+              className={`object-cover [object-position:var(--focus)] lg:[object-position:var(--focus-lg)] lg:[transform-origin:var(--focus-lg)] will-change-transform motion-reduce:animate-none! ${
                 moving ? `kb-${s.motion}` : ""
               }`}
-              style={{ objectPosition: s.focus, animationDuration: `${MOTION_MS}ms` }}
+              style={
+                {
+                  "--focus": s.focus,
+                  "--focus-lg": s.focusLg ?? "50% 50%",
+                  animationDuration: `${MOTION_MS}ms`,
+                } as CSSProperties
+              }
             />
           </div>
         );
