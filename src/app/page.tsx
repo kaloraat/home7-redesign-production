@@ -1,6 +1,6 @@
-import Image, { getImageProps } from "next/image";
+import Image from "next/image";
 import FeesBand from "@/components/FeesBand";
-import HeroVideo from "@/components/HeroVideo";
+import HeroSlideshow from "@/components/HeroSlideshow";
 import { FEES } from "@/lib/fees";
 import { orgOffers } from "@/lib/feesSchema";
 import Link from "next/link";
@@ -112,36 +112,6 @@ function buildJsonLd() {
   ];
 }
 
-// Hero still image, art-directed (see the <picture> in the hero). Eager +
-// fetchPriority high instead of `preload`/`priority`: with art direction the
-// Next docs say not to preload, since that would fetch both files.
-const heroImgCommon = {
-  alt: "Home7 Real Estate - real estate agent in Liverpool, NSW",
-  fill: true,
-  loading: "eager",
-  fetchPriority: "high",
-} as const;
-// Below lg: the original wide banner. The box is height-constrained (short
-// and wide), not width-constrained, so Next's default 100vw sizing would
-// pick a candidate scaled to viewport *width*, ending up shorter than the
-// box needs and forcing a second, worse upscale on top of object-cover's.
-// Requesting near the source's true 2272px width keeps it at (or as close
-// as possible to) native resolution regardless of viewport.
-const { props: heroMobileImg } = getImageProps({
-  ...heroImgCommon,
-  src: "/images/hero-banner.webp",
-  sizes: "2272px",
-});
-// lg and up: first frame of the hero video (1210x694, cropped like the video).
-const {
-  props: { srcSet: heroDesktopSrcSet, sizes: heroDesktopSizes },
-} = getImageProps({
-  ...heroImgCommon,
-  src: "/images/hero-video-poster-v2.webp",
-  sizes: "100vw",
-});
-const heroDesktop = { srcSet: heroDesktopSrcSet, sizes: heroDesktopSizes };
-
 export default async function Home() {
   const [featured, forSale, forRent, sold, leased, posts, agents, resultCounts] = await Promise.all([
     getFeaturedProperties(6),
@@ -167,11 +137,6 @@ export default async function Home() {
         />
       ))}
       {/*
-       * Heights kept at or below the source image's native 464px height
-       * (see hero-banner.webp) so object-cover only ever downscales, never
-       * upscales — upscaling a 464px-tall source is what was causing the
-       * soft/blurry hero and the over-cropped, "zoomed in" framing.
-       *
        * The negative top margin + matching height increase (base heights
        * 380/420px become 437/453px) pulls this section up to slide
        * underneath SiteNav's mobile-only link bar — transparent-ish (50%
@@ -194,13 +159,10 @@ export default async function Home() {
        * (the link bar's wrapped second line) with the eyebrow text.
        */}
       {/*
-       * From `lg` up the hero is a full-screen video hero: the section fills
-       * the viewport below the sticky header (72px there; clamped so it
-       * doesn't get silly on very short or very tall screens). The still
-       * image is still what loads first and counts as LCP; HeroVideo fades
-       * the video in over it after page load (all screen sizes; below `lg` the
-       * box keeps its original height, and the video crossfades in over the
-       * original banner).
+       * The background is HeroSlideshow: six photos that crossfade with a
+       * slow zoom/pan so it moves like a video (replaced the background
+       * video). From `lg` the hero is 440px tall, the same as the original
+       * banner hero.
        */}
       {/*
        * Below `lg` the section is content-height (the old fixed heights are
@@ -210,21 +172,8 @@ export default async function Home() {
        * BUY/SELL/RENT links were clipped by overflow-hidden. The content
        * wrapper is a normal flex child (flex-1, centered) at every size.
        */}
-      <section className="relative overflow-hidden flex flex-col min-h-109.25 -mt-14.25 min-[430px]:min-h-102.25 min-[430px]:-mt-7.25 sm:min-h-113.25 sm:-mt-8.25 lg:h-[clamp(560px,calc(100svh_-_72px),900px)] lg:mt-0">
-        {/*
-         * Art-directed still: below `lg` the original wide banner, from `lg`
-         * the video's first frame (hero-video-poster-v2.webp), exactly what
-         * the video starts on, so the fade-in is seamless. (Same 720p source
-         * as the video, so it's equally soft on big screens; replace both
-         * if a 1080p export is ever added.) A single
-         * <picture> means the browser only downloads the matching one.
-         */}
-        <picture>
-          <source media="(min-width: 1024px)" srcSet={heroDesktop.srcSet} sizes={heroDesktop.sizes} />
-          {/* eslint-disable-next-line jsx-a11y/alt-text -- getImageProps art direction per Next docs; alt is in heroMobileImg */}
-          <img {...heroMobileImg} className="object-cover" />
-        </picture>
-        <HeroVideo />
+      <section className="relative overflow-hidden flex flex-col min-h-109.25 -mt-14.25 min-[430px]:min-h-102.25 min-[430px]:-mt-7.25 sm:min-h-113.25 sm:-mt-8.25 lg:h-110 lg:mt-0">
+        <HeroSlideshow />
         {/*
          * A flat navy tint plus a heavy top-to-bottom gradient here used to
          * compound to ~90% opacity at the bottom, muddying the photo's own
@@ -233,8 +182,8 @@ export default async function Home() {
          * lift than before now that the text also carries its own shadow
          * (.text-shadow-hero below) rather than relying on the overlay alone.
          */}
-        {/* Stepped up (was 85/65/45) once the hero became a moving video:
-            busier footage behind the text needs a little more contrast. */}
+        {/* Stepped up (was 85/65/45) once the hero started moving: busier
+            images behind the text need a little more contrast. */}
         <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/72 to-black/55" />
 
         {/* pt-16 below `md` (768px) — the mobile nav link bar sits

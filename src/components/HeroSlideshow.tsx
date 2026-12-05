@@ -5,9 +5,8 @@ import { useEffect, useState, type CSSProperties } from "react";
 
 /**
  * Photo slideshow that moves like a background video: each photo slowly
- * zooms/pans (Ken Burns) and crossfades into the next. Built as a test
- * alternative to HeroVideo (see /hero-preview) using the six photos in
- * public/images/video-slider.
+ * zooms/pans (Ken Burns) and crossfades into the next. The homepage hero
+ * background, using the six photos in public/images/video-slider.
  *
  * Only the active slide and the one fading out are animated; every other
  * slide sits invisible with its transform reset, so it starts fresh next
