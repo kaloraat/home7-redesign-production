@@ -96,11 +96,16 @@ export function TeamGrid({ agents }: { agents: IAgent[] }) {
           </p>
         </Link>
 
-        {team.map((member) => (
+        {/* Past the first six (the two rows beside Mohammed's card), each
+            new row starts in column 2 so extra people line up under the
+            other small cards instead of under the featured one. */}
+        {team.map((member, i) => (
           <Link
             key={member.slug}
             href={`/agent/${member.slug}`}
-            className="flex flex-col items-center justify-center text-center hover:text-brand-gold-dark transition-colors"
+            className={`flex flex-col items-center justify-center text-center hover:text-brand-gold-dark transition-colors ${
+              i >= 6 && i % 3 === 0 ? "sm:col-start-2" : ""
+            }`}
           >
             <div className="h-20 w-20 rounded-full overflow-hidden ring-1 ring-slate-200">
               {member.photo && (
